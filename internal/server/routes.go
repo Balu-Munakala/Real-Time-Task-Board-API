@@ -3,15 +3,15 @@ package server
 import (
 	"net/http"
 
-	"github.com/Balu-Munakala/Real-Time-Task-Board-API/internal/server/middleware"
-	"github.com/Balu-Munakala/Real-Time-Task-Board-API/internal/user"
+	"github.com/Balu-Munakala/Real-Time-Task-Board-API/internal/handler"
+	"github.com/Balu-Munakala/Real-Time-Task-Board-API/internal/middleware"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )
 
 type RouteHandler *gin.Engine
 
-func NewRouteHandler(logr *zap.Logger, userHandler *user.UserHandler) RouteHandler {
+func NewRouteHandler(logr *zap.Logger, handler *handler.Handler, jwtKey string) RouteHandler {
 	var router RouteHandler
 
 	r := gin.New()
@@ -21,13 +21,14 @@ func NewRouteHandler(logr *zap.Logger, userHandler *user.UserHandler) RouteHandl
 
 	r.GET("/ping", func(ctx *gin.Context) { ctx.String(http.StatusOK, "PONG") })
 
-	r.POST("/register", userHandler.RegisterUser)
-	users := r.Group("/users")
-	{
-		users.GET("/:id", userHandler.GetUserById)
-		users.PATCH("/:id", userHandler.EditUserById)
-	}
+	r.POST("/register", handler.AuthHandler.RegisterUser)
+	r.POST("/login", handler.AuthHandler.Login)
 
+	users := r.Group("/users", middleware.AuthMiddleware([]byte(jwtKey)))
+	{
+		users.GET("/:id", handler.UserHandler.GetUserByUsername)
+		users.PATCH("/:id", handler.UserHandler.EditUserById)
+	}
 	router = r
 
 	return router

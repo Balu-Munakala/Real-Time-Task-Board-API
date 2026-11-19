@@ -4,10 +4,12 @@ import (
 	lgr "log"
 
 	"github.com/Balu-Munakala/Real-Time-Task-Board-API/internal/config"
+	"github.com/Balu-Munakala/Real-Time-Task-Board-API/internal/handler"
 	"github.com/Balu-Munakala/Real-Time-Task-Board-API/internal/platform/database"
 	"github.com/Balu-Munakala/Real-Time-Task-Board-API/internal/platform/logger"
+	"github.com/Balu-Munakala/Real-Time-Task-Board-API/internal/repository"
 	"github.com/Balu-Munakala/Real-Time-Task-Board-API/internal/server"
-	"github.com/Balu-Munakala/Real-Time-Task-Board-API/internal/user"
+	"github.com/Balu-Munakala/Real-Time-Task-Board-API/internal/service"
 	"github.com/gin-gonic/gin"
 )
 
@@ -37,11 +39,15 @@ func main() {
 	defer db.Close()
 	log.Debug("DB Successfully Connected")
 
-	userRepo := user.NewUserRepository(db)
-	userService := user.NewUserService(userRepo)
-	userHandler := user.NewUserHandler(userService)
+	repo := repository.NewRepository(db)
+	service := service.NewService(repo, cfg.JwtSecret)
+	handle := handler.NewHandler(service)
 
-	router := server.NewRouteHandler(log, userHandler)
+	// userRepo := repository.NewUserRepository(db)
+	// userService := service.NewUserService(userRepo, cfg.JwtSecret)
+	// userHandler := handler.NewUserHandler(userService)
+
+	router := server.NewRouteHandler(log, handle, cfg.JwtSecret)
 
 	// s := server.New(cfg, log, router)
 	s := server.New(cfg, router)
