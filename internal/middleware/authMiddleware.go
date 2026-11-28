@@ -32,7 +32,7 @@ func AuthMiddleware(jwtSecret []byte) gin.HandlerFunc {
 		}
 
 		// Put user info into context for downstream handlers
-		ctx.Set("userId", claims.ID)
+		ctx.Set("userId", claims.Id)
 		ctx.Set("username", claims.Username)
 		ctx.Set("role", claims.Role)
 
