@@ -1,10 +1,10 @@
 package service
 
 import (
-	"errors"
 	"time"
 
 	"github.com/Balu-Munakala/Real-Time-Task-Board-API/internal/dto"
+	apperror "github.com/Balu-Munakala/Real-Time-Task-Board-API/internal/error"
 	"github.com/Balu-Munakala/Real-Time-Task-Board-API/internal/repository"
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
@@ -27,8 +27,8 @@ func NewAuthService(authRepository *repository.AuthRepository, jwtSecretKey stri
 	}
 }
 
-func (s *AuthService) RegisterUser(ctx *gin.Context, req dto.CreateUserRequest) (*dto.CreateUserResponse, error) {
-	var res dto.CreateUserResponse
+func (s *AuthService) RegisterUser(ctx *gin.Context, req dto.CreateUserRequest) (*dto.UserResponse, error) {
+	var res dto.UserResponse
 	hash, err := hashPassword(req.Password)
 	if err != nil {
 		return nil, err
@@ -63,13 +63,14 @@ func (s *AuthService) Login(ctx *gin.Context, req dto.LoginRequest) (string, err
 	var res dto.LoginResponse
 
 	if err := s.AuthRepo.Login(ctx, req, &res); err != nil {
-		return "login failed", errors.New("internal server error")
+		return "", apperror.ErrInternalServer
 	}
 	if ok := verifyHash([]byte(res.Password), []byte(password)); !ok {
-		return "login failed", errors.New("invalid credentials")
+		return "", apperror.ErrInvalidCred
 	}
 
 	claims := &dto.MyClaims{
+		Id:       res.Id,
 		Username: res.Username,
 		Email:    res.Email,
 		Role:     res.Role,
@@ -83,7 +84,7 @@ func (s *AuthService) Login(ctx *gin.Context, req dto.LoginRequest) (string, err
 
 	signedToken, err := token.SignedString([]byte(s.jwtKey))
 	if err != nil {
-		return "unable to assign token", err
+		return "", err
 	}
 
 	return signedToken, nil

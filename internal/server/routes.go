@@ -26,8 +26,17 @@ func NewRouteHandler(logr *zap.Logger, handler *handler.Handler, jwtKey string) 
 
 	users := r.Group("/users", middleware.AuthMiddleware([]byte(jwtKey)))
 	{
-		users.GET("/:id", handler.UserHandler.GetUserByUsername)
-		users.PATCH("/:id", handler.UserHandler.EditUserById)
+		users.GET("/:username", handler.UserHandler.GetUserByUsername)
+		users.PATCH("/:user_id", handler.UserHandler.EditUserById)
+		users.DELETE("/:user_id", handler.UserHandler.DeleteUserById)
+	}
+	projects := r.Group("/projects", middleware.AuthMiddleware([]byte(jwtKey)))
+	{
+		projects.GET("/", handler.ProjectHandler.GetAllProjects)
+		projects.GET("/:project_id", handler.ProjectHandler.GetProjectById)
+		projects.POST("/", handler.ProjectHandler.CreateProject)
+		projects.PATCH("/:project_id", handler.ProjectHandler.EditProjectById)
+		projects.DELETE("/:project_id", handler.ProjectHandler.DeleteProjectById)
 	}
 	router = r
 

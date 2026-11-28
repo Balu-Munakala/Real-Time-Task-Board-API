@@ -15,7 +15,7 @@ func NewAuthRepository(pgdb *sql.DB) *AuthRepository {
 	return &AuthRepository{db: pgdb}
 }
 
-func (r *AuthRepository) RegisterUser(ctx *gin.Context, req dto.CreateUserRequest, res *dto.CreateUserResponse) error {
+func (r *AuthRepository) RegisterUser(ctx *gin.Context, req dto.CreateUserRequest, res *dto.UserResponse) error {
 	query := `INSERT INTO users(
 		username,
 		name,
@@ -40,8 +40,8 @@ func (r *AuthRepository) RegisterUser(ctx *gin.Context, req dto.CreateUserReques
 }
 
 func (r *AuthRepository) Login(ctx *gin.Context, req dto.LoginRequest, res *dto.LoginResponse) error {
-	query := `SELECT username, email, role, password_hash FROM users WHERE username = $1`
-	err := r.db.QueryRowContext(ctx, query, req.Username).Scan(&res.Username, &res.Email, &res.Role, &res.Password)
+	query := `SELECT id, username, email, role, password_hash FROM users WHERE username = $1`
+	err := r.db.QueryRowContext(ctx, query, req.Username).Scan(&res.Id, &res.Username, &res.Email, &res.Role, &res.Password)
 	if err != nil {
 		return err
 	}

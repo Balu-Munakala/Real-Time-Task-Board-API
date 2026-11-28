@@ -15,3 +15,9 @@ type UserResponse struct {
 	Role      model.Role `json:"role"`
 	CreatedAt time.Time  `json:"created_at"`
 }
+
+type UserEditRequest struct {
+	Username *string `json:"username,omitempty"`
+	Name     *string `json:"name,omitempty"`
+	Email    *string `json:"email,omitempty"`
+}
