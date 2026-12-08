@@ -19,15 +19,16 @@ func NewUserRepository(pgdb *sql.DB) *UserRepository {
 	return &UserRepository{db: pgdb}
 }
 
-func (r *UserRepository) GetUserByUsername(ctx *gin.Context, uname string, user *dto.UserResponse) error {
+func (r *UserRepository) GetUserByUsername(ctx *gin.Context, uname string) (*dto.UserResponse, error) {
 	query := `SELECT id, username, name, email, role, created_at 
 				FROM users 
 				WHERE username = $1`
+	var user dto.UserResponse
 	err := r.db.QueryRowContext(ctx, query, uname).Scan(&user.Id, &user.Username, &user.Name, &user.Email, &user.Role, &user.CreatedAt)
 	if err != nil {
-		return apperror.ErrNoRowFound
+		return nil, err
 	}
-	return nil
+	return &user, nil
 }
 
 func (r *UserRepository) EditUserById(ctx *gin.Context, id uuid.UUID, user *dto.UserEditRequest) error {
@@ -72,7 +73,7 @@ func (r *UserRepository) EditUserById(ctx *gin.Context, id uuid.UUID, user *dto.
 	return nil
 }
 
-func (r *UserRepository) DeleteUserById(ctx *gin.Context, id string) error {
+func (r *UserRepository) DeleteUserById(ctx *gin.Context, id uuid.UUID) error {
 	query := `DELETE FROM users
 				WHERE id = $1`
 	res, err := r.db.ExecContext(ctx, query, id)

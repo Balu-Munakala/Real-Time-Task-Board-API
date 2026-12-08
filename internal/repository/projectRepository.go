@@ -37,15 +37,17 @@ func (r *ProjectRepository) GetAllProjects(ctx *gin.Context) ([]dto.ProjectRespo
 	return projects, nil
 }
 
-func (r *ProjectRepository) GetProjectById(ctx *gin.Context, id string, project *dto.ProjectResponse) error {
+func (r *ProjectRepository) GetProjectById(ctx *gin.Context, puuid uuid.UUID) (*dto.ProjectResponse, error) {
 	query := `SELECT id, name, key, description, created_by, created_at
 				FROM projects 
 				WHERE id = $1`
-	err := r.db.QueryRowContext(ctx, query, id).Scan(&project.Id, &project.Name, &project.Key, &project.Description, &project.CreatedBy, &project.CreatedAt)
+
+	var project dto.ProjectResponse
+	err := r.db.QueryRowContext(ctx, query, puuid).Scan(&project.Id, &project.Name, &project.Key, &project.Description, &project.CreatedBy, &project.CreatedAt)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	return nil
+	return &project, nil
 }
 
 func (r *ProjectRepository) CreateProject(ctx *gin.Context, project dto.ProjectRequest, userId uuid.UUID) error {
@@ -111,7 +113,7 @@ func (r *ProjectRepository) DeleteProjectById(ctx *gin.Context, id uuid.UUID) er
 		return err
 	}
 	if rows == 0 {
-		return apperror.ErrNoRowsInserted
+		return apperror.ErrNoRowFound
 	}
 	return nil
 }

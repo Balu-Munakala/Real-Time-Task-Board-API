@@ -1,10 +1,9 @@
 package service
 
 import (
-	"fmt"
-
 	"github.com/Balu-Munakala/Real-Time-Task-Board-API/internal/dto"
 	apperror "github.com/Balu-Munakala/Real-Time-Task-Board-API/internal/error"
+	"github.com/Balu-Munakala/Real-Time-Task-Board-API/internal/model"
 	"github.com/Balu-Munakala/Real-Time-Task-Board-API/internal/repository"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -21,27 +20,25 @@ func NewUserService(userRepository *repository.UserRepository) *UserService {
 }
 
 func (s *UserService) GetUserByUsername(ctx *gin.Context, uname string) (*dto.UserResponse, error) {
-	username := ctx.MustGet("username")
+	username := ctx.MustGet("username").(string)
 	if username != uname {
-		strRole := fmt.Sprint(ctx.MustGet("role"))
-		if strRole != "reporting_lead" {
-			return nil, apperror.ErrUnauthorized
+		role := ctx.MustGet("role").(model.Role)
+		if role != model.RoleRL {
+			return nil, apperror.ErrForbidden
 		}
 	}
-	var user dto.UserResponse
-	err := s.UserRepo.GetUserByUsername(ctx, uname, &user)
+	user, err := s.UserRepo.GetUserByUsername(ctx, uname)
 	if err != nil {
 		return nil, err
 	}
-	return &user, nil
+	return user, nil
 }
 
 func (s *UserService) EditUserById(ctx *gin.Context, id uuid.UUID, req dto.UserEditRequest) error {
-	loginID := ctx.MustGet("userId")
-	if id.String() != loginID {
+	loginID := ctx.MustGet("userId").(uuid.UUID)
+	if id != loginID {
 		return apperror.ErrUnauthorized
 	}
-	// fmt.Println("reached outside verification")
 	err := s.UserRepo.EditUserById(ctx, id, &req)
 	if err != nil {
 		return err
@@ -49,9 +46,9 @@ func (s *UserService) EditUserById(ctx *gin.Context, id uuid.UUID, req dto.UserE
 	return nil
 }
 
-func (s *UserService) DeleteUserById(ctx *gin.Context, id string) error {
-	if fmt.Sprint(ctx.MustGet("role")) != "reporting_lead" {
-		return apperror.ErrUnauthorized
+func (s *UserService) DeleteUserById(ctx *gin.Context, id uuid.UUID) error {
+	if ctx.MustGet("role").(model.Role) != model.RoleRL {
+		return apperror.ErrForbidden
 	}
 	err := s.UserRepo.DeleteUserById(ctx, id)
 	if err != nil {

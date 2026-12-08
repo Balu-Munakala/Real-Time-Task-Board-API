@@ -9,4 +9,5 @@ var (
 	ErrNoFields       = errors.New("No Fields Found")
 	ErrInvalidCred    = errors.New("Invalid Credentials")
 	ErrNoRowsInserted = errors.New("No Rows Inserted")
+	ErrForbidden      = errors.New("Forbidden")
 )

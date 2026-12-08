@@ -2,7 +2,6 @@ package handler
 
 import (
 	"errors"
-	"fmt"
 	"net/http"
 
 	"github.com/Balu-Munakala/Real-Time-Task-Board-API/internal/dto"
@@ -21,16 +20,16 @@ func NewUserHandler(serv *service.UserService) *UserHandler {
 }
 
 func (h *UserHandler) GetUserByUsername(ctx *gin.Context) {
-	id := ctx.Param("username")
-	if id == "" {
-		ctx.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "unable to get id: " + id})
+	username := ctx.Param("username")
+	if username == "" {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": "invalid username: " + username})
 		return
 	}
 
-	resp, err := h.UserService.GetUserByUsername(ctx, id)
+	resp, err := h.UserService.GetUserByUsername(ctx, username)
 	if err != nil {
-		if errors.Is(err, apperror.ErrUnauthorized) {
-			ctx.JSON(http.StatusUnauthorized, gin.H{"error": "access restricted"})
+		if errors.Is(err, apperror.ErrForbidden) {
+			ctx.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 			return
 		}
 		ctx.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
@@ -40,9 +39,10 @@ func (h *UserHandler) GetUserByUsername(ctx *gin.Context) {
 }
 
 func (h *UserHandler) EditUserById(ctx *gin.Context) {
-	id := ctx.Param("user_id")
-	if id == "" {
-		ctx.JSON(http.StatusBadRequest, gin.H{"success": false, "error": "Invalid ID :" + id})
+	id := ctx.Param("userId")
+	uuuid, err := uuid.Parse(id)
+	if err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 	var req dto.UserEditRequest
@@ -50,12 +50,7 @@ func (h *UserHandler) EditUserById(ctx *gin.Context) {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	uuidstr, err := uuid.Parse(id)
-	if err != nil {
-		ctx.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("invalid UUID: %s", id)})
-		return
-	}
-	err = h.UserService.EditUserById(ctx, uuidstr, req)
+	err = h.UserService.EditUserById(ctx, uuuid, req)
 	if err != nil {
 		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -64,19 +59,20 @@ func (h *UserHandler) EditUserById(ctx *gin.Context) {
 }
 
 func (h *UserHandler) DeleteUserById(ctx *gin.Context) {
-	id := ctx.Param("user_id")
-	if id == "" {
-		ctx.JSON(http.StatusBadRequest, gin.H{"success": false, "error": "Invalid ID :" + id})
+	id := ctx.Param("userId")
+	uuuid, err := uuid.Parse(id)
+	if err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	err := h.UserService.DeleteUserById(ctx, id)
+	err = h.UserService.DeleteUserById(ctx, uuuid)
 	if err != nil {
-		if errors.Is(err, apperror.ErrUnauthorized) {
-			ctx.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized operation"})
+		if errors.Is(err, apperror.ErrForbidden) {
+			ctx.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 			return
 		}
 		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	ctx.JSON(http.StatusOK, gin.H{"status": "user deleted"})
+	ctx.JSON(http.StatusNoContent, gin.H{"success": "user deleted"})
 }

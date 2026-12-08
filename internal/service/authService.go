@@ -28,17 +28,16 @@ func NewAuthService(authRepository *repository.AuthRepository, jwtSecretKey stri
 }
 
 func (s *AuthService) RegisterUser(ctx *gin.Context, req dto.CreateUserRequest) (*dto.UserResponse, error) {
-	var res dto.UserResponse
 	hash, err := hashPassword(req.Password)
 	if err != nil {
 		return nil, err
 	}
 	req.Password = hash
-	err = s.AuthRepo.RegisterUser(ctx, req, &res)
+	res, err := s.AuthRepo.RegisterUser(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	return &res, nil
+	return res, nil
 }
 
 func hashPassword(password string) (string, error) {
@@ -60,9 +59,9 @@ func verifyHash(hashedPassword []byte, password []byte) bool {
 
 func (s *AuthService) Login(ctx *gin.Context, req dto.LoginRequest) (string, error) {
 	password := req.Password
-	var res dto.LoginResponse
 
-	if err := s.AuthRepo.Login(ctx, req, &res); err != nil {
+	res, err := s.AuthRepo.Login(ctx, req)
+	if err != nil {
 		return "", apperror.ErrInternalServer
 	}
 	if ok := verifyHash([]byte(res.Password), []byte(password)); !ok {

@@ -27,16 +27,23 @@ func NewRouteHandler(logr *zap.Logger, handler *handler.Handler, jwtKey string) 
 	users := r.Group("/users", middleware.AuthMiddleware([]byte(jwtKey)))
 	{
 		users.GET("/:username", handler.UserHandler.GetUserByUsername)
-		users.PATCH("/:user_id", handler.UserHandler.EditUserById)
-		users.DELETE("/:user_id", handler.UserHandler.DeleteUserById)
+		users.PATCH("/:userId", handler.UserHandler.EditUserById)
+		users.DELETE("/:userId", handler.UserHandler.DeleteUserById)
 	}
 	projects := r.Group("/projects", middleware.AuthMiddleware([]byte(jwtKey)))
 	{
 		projects.GET("/", handler.ProjectHandler.GetAllProjects)
-		projects.GET("/:project_id", handler.ProjectHandler.GetProjectById)
+		projects.GET("/:projectId", handler.ProjectHandler.GetProjectById)
 		projects.POST("/", handler.ProjectHandler.CreateProject)
-		projects.PATCH("/:project_id", handler.ProjectHandler.EditProjectById)
-		projects.DELETE("/:project_id", handler.ProjectHandler.DeleteProjectById)
+		projects.PATCH("/:projectId", handler.ProjectHandler.EditProjectById)
+		projects.DELETE("/:projectId", handler.ProjectHandler.DeleteProjectById)
+
+		projects.GET("/:projectId/members", handler.ProjectMemberHandler.ListProjectMembers)
+		projects.POST("/:projectId/members", handler.ProjectMemberHandler.AddProjectMembers)
+		projects.GET("/:projectId/members/me", handler.ProjectMemberHandler.GetMyProjectDetails)
+		projects.GET("/:projectId/members/:userId", handler.ProjectMemberHandler.GetProjectMemberById)
+		projects.PATCH("/:projectId/members/:userId", handler.ProjectMemberHandler.EditProjectMemberById)
+		projects.DELETE("/:projectId/members/:userId", handler.ProjectMemberHandler.RemoveProjectMemberById)
 	}
 	router = r
 

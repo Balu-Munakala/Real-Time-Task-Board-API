@@ -1,10 +1,9 @@
 package service
 
 import (
-	"fmt"
-
 	"github.com/Balu-Munakala/Real-Time-Task-Board-API/internal/dto"
 	apperror "github.com/Balu-Munakala/Real-Time-Task-Board-API/internal/error"
+	"github.com/Balu-Munakala/Real-Time-Task-Board-API/internal/model"
 	"github.com/Balu-Munakala/Real-Time-Task-Board-API/internal/repository"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -21,9 +20,9 @@ func NewProjectService(ProjectRepository *repository.ProjectRepository) *Project
 }
 
 func (s *ProjectService) GetAllProjects(ctx *gin.Context) ([]dto.ProjectResponse, error) {
-	role := fmt.Sprint(ctx.MustGet("role"))
-	if role != "reporting_lead" {
-		return nil, apperror.ErrUnauthorized
+	role := ctx.MustGet("role").(model.Role)
+	if role != model.RoleRL {
+		return nil, apperror.ErrForbidden
 	}
 	projects, err := s.ProjectRepo.GetAllProjects(ctx)
 	if err != nil {
@@ -32,65 +31,50 @@ func (s *ProjectService) GetAllProjects(ctx *gin.Context) ([]dto.ProjectResponse
 	return projects, nil
 }
 
-func (s *ProjectService) GetProjectById(ctx *gin.Context, id string) (*dto.ProjectResponse, error) {
+func (s *ProjectService) GetProjectById(ctx *gin.Context, puuid uuid.UUID) (*dto.ProjectResponse, error) {
 	// Search project members of that project and return ok
 	// If the user is in the project then allow him to see the details
-	var user dto.ProjectResponse
-	if err := s.ProjectRepo.GetProjectById(ctx, id, &user); err != nil {
+	resp, err := s.ProjectRepo.GetProjectById(ctx, puuid)
+	if err != nil {
 		return nil, err
 	}
-	return &user, nil
+	return resp, nil
 }
 
 func (s *ProjectService) CreateProject(ctx *gin.Context, project dto.ProjectRequest) error {
-	role := fmt.Sprint(ctx.MustGet("role"))
+	role := ctx.MustGet("role").(model.Role)
 
-	if role != "reporting_lead" {
-		return apperror.ErrUnauthorized
+	if role != model.RoleRL {
+		return apperror.ErrForbidden
 	}
-	userid := fmt.Sprint(ctx.MustGet("userId"))
-	fmt.Println(userid)
+	uuuid := ctx.MustGet("userId").(uuid.UUID)
 
-	useruuid, err := uuid.Parse(userid)
-	if err != nil {
-		fmt.Println("Error while parsing")
-		return err
-	}
-
-	if err := s.ProjectRepo.CreateProject(ctx, project, useruuid); err != nil {
+	if err := s.ProjectRepo.CreateProject(ctx, project, uuuid); err != nil {
 		return err
 	}
 	return nil
 }
 
-func (s *ProjectService) EditProjectById(ctx *gin.Context, project dto.ProjectRequest, id string) (*dto.UpdateProjectResponose, error) {
-	role := fmt.Sprint(ctx.MustGet("role"))
+func (s *ProjectService) EditProjectById(ctx *gin.Context, project dto.ProjectRequest, puuid uuid.UUID) (*dto.UpdateProjectResponose, error) {
+	role := ctx.MustGet("role").(model.Role)
 
-	if role != "reporting_lead" {
-		return nil, apperror.ErrUnauthorized
+	if role != model.RoleRL {
+		return nil, apperror.ErrForbidden
 	}
-	iduuid, err := uuid.Parse(id)
-	if err != nil {
-		return nil, err
-	}
-	res, err := s.ProjectRepo.EditProjectById(ctx, project, iduuid)
+	res, err := s.ProjectRepo.EditProjectById(ctx, project, puuid)
 	if err != nil {
 		return nil, err
 	}
 	return res, nil
 }
 
-func (s *ProjectService) DeleteProjectById(ctx *gin.Context, id string) error {
-	role := fmt.Sprint(ctx.MustGet("role"))
+func (s *ProjectService) DeleteProjectById(ctx *gin.Context, puuid uuid.UUID) error {
+	role := ctx.MustGet("role").(model.Role)
 
-	if role != "reporting_lead" {
-		return apperror.ErrUnauthorized
+	if role != model.RoleRL {
+		return apperror.ErrForbidden
 	}
-	iduuid, err := uuid.Parse(id)
-	if err != nil {
-		return err
-	}
-	if err = s.ProjectRepo.DeleteProjectById(ctx, iduuid); err != nil {
+	if err := s.ProjectRepo.DeleteProjectById(ctx, puuid); err != nil {
 		return err
 	}
 	return nil
